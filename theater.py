@@ -149,10 +149,67 @@ def run_night(chart, events):
     return (_grid_to_chart(grid), seated, waitlist)
 
 
+def _valid_start_spots(chart, size):
+    """Return all (row, seat) starting spots that fit `size` and have side space."""
+    valid = []
+    for spot in all_spots(chart, size):
+        row_num, start_seat = spot[0]
+        row = chart[row_num - 1]
+        if _has_side_space(row, start_seat, size):
+            valid.append((row_num, start_seat))
+    return valid
+
+
 # -------- Level 5 --------
 # One spot per show for a group that stays all night, with the fewest moves.
 def marathon_plan(shows, size):
-    return None
+    if not shows:
+        return []
+
+    charts = [chart for _, chart in shows]
+    options_by_show = [_valid_start_spots(chart, size) for chart in charts]
+
+    # If any show has zero valid spots, no complete plan is possible
+    if any(len(opts) == 0 for opts in options_by_show):
+        return None
+
+    # Track best state per spot at each show: (moves_so_far, distance_so_far, previous_spot)
+    history = []
+    first_show = {}
+    for spot in options_by_show[0]:
+        dist = _spot_distance(charts[0], spot[0], spot[1], size)
+        first_show[spot] = (0, dist, None)
+    history.append(first_show)
+
+    for show_idx in range(1, len(charts)):
+        curr_show = {}
+        for curr_spot in options_by_show[show_idx]:
+            curr_dist = _spot_distance(charts[show_idx], curr_spot[0], curr_spot[1], size)
+            best_entry = None
+
+            for prev_spot, (prev_moves, prev_dist, _) in history[show_idx - 1].items():
+                # 0 if staying in the same spot, 1 if moving to a different spot
+                move_cost = 0 if prev_spot == curr_spot else 1
+                candidate = (prev_moves + move_cost, prev_dist + curr_dist, prev_spot)
+
+                # Compare (moves, distance) first; smaller tuple wins
+                if best_entry is None or candidate[:2] < best_entry[:2]:
+                    best_entry = candidate
+
+            curr_show[curr_spot] = best_entry
+        history.append(curr_show)
+
+    # Choose the best ending spot after the final show
+    end_spot = min(history[-1].keys(), key=lambda s: history[-1][s][:2])
+
+    # Trace backwards from the last show to the first show, then reverse
+    plan = []
+    curr = end_spot
+    for show_idx in range(len(history) - 1, -1, -1):
+        plan.append(curr)
+        curr = history[show_idx][curr][2]
+    plan.reverse()
+    return plan
 
 
 if __name__ == "__main__":
