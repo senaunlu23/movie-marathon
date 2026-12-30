@@ -46,11 +46,51 @@ def all_spots(chart, size):
     return spots
 
 
+def _has_side_space(row, start_seat, size):
+    """Return True if there is an open seat ('O') or row wall on both sides."""
+    left_idx = start_seat - 2          # seat just left of start_seat (0-based)
+    right_idx = start_seat - 1 + size  # seat just right of the group (0-based)
+
+    left_clear = left_idx < 0 or row[left_idx] == "O"
+    right_clear = right_idx >= len(row) or row[right_idx] == "O"
+    return left_clear and right_clear
+
+def _spot_distance(chart, row_num, start_seat, size):
+    """Compute distance from the theater's center row and middle seat."""
+    num_rows = len(chart)
+    num_cols = len(chart[0]) if num_rows > 0 else 0
+
+    mid_row = (num_rows + 1) / 2
+    mid_col = (num_cols + 1) / 2
+
+    end_seat = start_seat + size - 1
+    group_mid = (start_seat + end_seat) / 2
+
+    return abs(row_num - mid_row) + abs(group_mid - mid_col)
+
 # -------- Level 3 --------
 # The (row, seat) of the leftmost seat of the best spot, or None.
 # The README has the space rule, the distance rule and the tie rules.
 def best_spot(chart, size):
-    return None
+    best = None
+    best_key = None
+
+    for spot in all_spots(chart, size):
+        row_num, start_seat = spot[0]
+        row = chart[row_num - 1]
+
+        if not _has_side_space(row, start_seat, size):
+            continue
+
+        dist = _spot_distance(chart, row_num, start_seat, size)
+        # Smaller tuple wins: smallest distance, largest row_num (-row_num), smallest start_seat
+        key = (dist, -row_num, start_seat)
+
+        if best_key is None or key < best_key:
+            best_key = key
+            best = (row_num, start_seat)
+
+    return best
 
 
 # -------- Level 4 --------
