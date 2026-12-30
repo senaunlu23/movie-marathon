@@ -93,11 +93,60 @@ def best_spot(chart, size):
     return best
 
 
+def _set_seats(grid, row_num, start_seat, size, mark):
+    """Set `size` seats in `grid` (list of character lists) to `mark` ('X' or 'O')."""
+    for offset in range(size):
+        grid[row_num - 1][start_seat - 1 + offset] = mark
+
+def _grid_to_chart(grid):
+    """Turn a list of character lists back into a list of row strings."""
+    return ["".join(row) for row in grid]
+
 # -------- Level 4 --------
 # Run a night of bookings and cancellations.
 # Returns (final_chart, seated, waitlist).
 def run_night(chart, events):
-    return None
+    grid = [list(row) for row in chart]  # Copy so original chart isn't modified
+    seated = {}       # name -> (row, seat)
+    group_sizes = {}  # name -> size (used when freeing seats or checking waitlist)
+    waitlist = []     # list of names
+
+    for event in events:
+        action = event[0]
+
+        if action == "book":
+            _, name, size = event
+            group_sizes[name] = size
+            spot = best_spot(_grid_to_chart(grid), size)
+            if spot is not None:
+                _set_seats(grid, spot[0], spot[1], size, "X")
+                seated[name] = spot
+            else:
+                waitlist.append(name)
+
+        elif action == "cancel":
+            _, name = event
+            if name in seated:
+                row_num, start_seat = seated.pop(name)
+                size = group_sizes[name]
+                _set_seats(grid, row_num, start_seat, size, "O")
+
+                # Scan waitlist once in order; seat who fits now, skip who doesn't
+                still_waiting = []
+                for w_name in waitlist:
+                    w_size = group_sizes[w_name]
+                    spot = best_spot(_grid_to_chart(grid), w_size)
+                    if spot is not None:
+                        _set_seats(grid, spot[0], spot[1], w_size, "X")
+                        seated[w_name] = spot
+                    else:
+                        still_waiting.append(w_name)
+                waitlist = still_waiting
+
+            elif name in waitlist:
+                waitlist.remove(name)
+
+    return (_grid_to_chart(grid), seated, waitlist)
 
 
 # -------- Level 5 --------
