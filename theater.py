@@ -3,7 +3,16 @@
 # Work in order: Level 1 first, then 2, 3, 4, 5. Run "python check.py" any time.
 #
 # My plan:
-#
+# - Level 1 (open_seats): Loop through rows and seats (1-based) and save every "O" as (row, seat).
+# - Level 2 (all_spots): Slide a window of length `size` across each row and keep spots where all 
+# seats are "O".
+# - Level 3 (best_spot): Check valid spots with open/wall space on both sides, measure distance 
+# to theater center, and break ties by back row first then leftmost seat.
+# - Level 4 (run_night): Copy the chart, handle book/cancel events in order, and scan the 
+# waitlist once after seats open up.
+# - Level 5 (marathon_plan): Use dynamic programming across shows to minimize moves first, then 
+# total distance from the middle.
+# - Commit to GitHub after finishing levels so progress is saved step by step.
 
 from data import CHART, EVENTS, SHOWS
 
@@ -11,8 +20,13 @@ from data import CHART, EVENTS, SHOWS
 # -------- Level 1 --------
 # Every open seat, as a list of (row, seat).
 def open_seats(chart):
-    return None
-
+    seats = []
+    # start=1 makes row and seat numbers match theater numbering (starting at 1)
+    for row_num, row in enumerate(chart, start=1):
+        for seat_num, seat in enumerate(row, start=1):
+            if seat == "O":
+                seats.append((row_num, seat_num))
+    return seats
 
 # -------- Level 2 --------
 # Every way to seat `size` people side by side in one row.
